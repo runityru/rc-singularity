@@ -13,11 +13,10 @@
 
 #include "codec.h"
 
-#define ALPHA_POWER 47
+#define ALPHA_POWER 47U
 #define ALPHA_POWER2 (ALPHA_POWER * ALPHA_POWER)
 #define ALPHA_POWER3 (ALPHA_POWER2 * ALPHA_POWER)
 #define ALPHA_POWER4 (ALPHA_POWER2 * ALPHA_POWER2)
-#define ALPHA_POWER5 (ALPHA_POWER2 * ALPHA_POWER3)
 
 static const unsigned char RES_SIZES_RUS [RES_TABLE_SIZE] = {
 			 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3,
@@ -41,7 +40,7 @@ static const unsigned char RES_SIZES_RUS [RES_TABLE_SIZE] = {
 static inline void process_ext(FTransformData *tdata)
 	{
 	unsigned i,npos = 0;
-	unsigned hsum = tdata->transformed_key[0] + tdata->transformed_key[1] * ALPHA_POWER + tdata->transformed_key[2] * ALPHA_POWER2;
+	unsigned hsum = tdata->transformed_key[0] + ALPHA_POWER * tdata->transformed_key[1] + ALPHA_POWER2 * tdata->transformed_key[2];
 	unsigned size = tdata->trans_key_size;
 	
 	tdata->head.fields.data0 = hsum;
@@ -49,10 +48,10 @@ static inline void process_ext(FTransformData *tdata)
 	for (i = 3; i + 5 <= size;)
 		{
 		tdata->key_rest[npos] = tdata->transformed_key[i++];
-		tdata->key_rest[npos] += tdata->transformed_key[i++] * ALPHA_POWER;
-		tdata->key_rest[npos] += tdata->transformed_key[i++] * ALPHA_POWER2; 
-		tdata->key_rest[npos] += tdata->transformed_key[i++] * ALPHA_POWER3; 
-		tdata->key_rest[npos] += tdata->transformed_key[i++] * ALPHA_POWER4; 
+		tdata->key_rest[npos] += ALPHA_POWER * tdata->transformed_key[i++];
+		tdata->key_rest[npos] += ALPHA_POWER2 * tdata->transformed_key[i++]; 
+		tdata->key_rest[npos] += ALPHA_POWER3 * tdata->transformed_key[i++]; 
+		tdata->key_rest[npos] += ALPHA_POWER4 * tdata->transformed_key[i++]; 
 		hsum = HASH_FUNC(hsum,tdata->key_rest[npos]);
 		npos++;
 		}
@@ -60,9 +59,9 @@ static inline void process_ext(FTransformData *tdata)
 	tdata->key_rest[npos] = 0; // Т.к. у нас есть лишний элемент в хвосте то это безопасно
 	switch (size - i)
 		{
-		case 4: tdata->key_rest[npos] += tdata->transformed_key[--size] * ALPHA_POWER3;
-		case 3: tdata->key_rest[npos] += tdata->transformed_key[--size] * ALPHA_POWER2;
-		case 2: tdata->key_rest[npos] += tdata->transformed_key[--size] * ALPHA_POWER;
+		case 4: tdata->key_rest[npos] += ALPHA_POWER3 * tdata->transformed_key[--size];
+		case 3: tdata->key_rest[npos] += ALPHA_POWER2 * tdata->transformed_key[--size];
+		case 2: tdata->key_rest[npos] += ALPHA_POWER * tdata->transformed_key[--size];
 		case 1:
 			tdata->key_rest[npos] += tdata->transformed_key[--size];
 			hsum = HASH_FUNC(hsum,tdata->key_rest[npos]);

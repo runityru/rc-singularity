@@ -15,13 +15,14 @@
 
 char *collisions[20];
 char *collisions2[20];
+unsigned char dummy_vs[16] = {0};
 
 #define TF_SET_PHANTOM 1
 #define TF_USE_PHANTOM 2
 
 void test_make_tdata(FSingSet *index,char *key_source,int vsize,unsigned char *value,FTransformData *tdata,unsigned flags)
 	{
-	tdata->value_source = value;
+	tdata->value_source = value ? value : dummy_vs;
 	tdata->value_size = vsize;
 	tdata->head.fields.chain_stop = 1;
 	tdata->head.fields.diff_or_phantom_mark = (flags & TF_SET_PHANTOM) ? 1 : 0;

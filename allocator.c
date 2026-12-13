@@ -305,7 +305,7 @@ element_type *idx_small_alloc(FSingSet *index,unsigned size,element_type *ref_po
 		unsigned spnum = __builtin_ffsll(~page_head->use_mask) - 1;
 		sp_start = spnum ? (spnum * DISK_PAGE_SIZE) : SPEC_PAGE_HEAD_SIZE;
 		cp_mark_page_dirty(index->used_cpages,pf_spec_page << PAGE_SHIFT,SPEC_PAGE_HEAD_SIZE);
-		if ((page_head->use_mask |= (1LL << spnum)) == 0xFFFFFFFFFFFFFFFFLL)
+		if ((page_head->use_mask |= (1ULL << spnum)) == 0xFFFFFFFFFFFFFFFFLL)
 			{ // Страница занята целиком, выкидываем из цепочки спецстраниц с дырками (она там первая)
 			index->head->first_pf_spec_page = page_head->next_pf_spec_page;
 			FORMATTED_LOG_MEMORY("special page %u has no unallocated subpages\n",pf_spec_page);
@@ -341,7 +341,7 @@ void idx_small_free(FSingSet *index,element_type data_idx,unsigned size)
 	FSpecPageHead *page_head = (FSpecPageHead *)page;
 	
 	unsigned spnum = (data_idx & OFFSET_MASK) / DISK_PAGE_SIZE;
-	FAILURE_CHECK(!(page_head->use_mask & (1LL << spnum)),"free element from empty subpage");
+	FAILURE_CHECK(!(page_head->use_mask & (1ULL << spnum)),"free element from empty subpage");
 	unsigned spstart = spnum ? (spnum * DISK_PAGE_SIZE) : SPEC_PAGE_HEAD_SIZE;
 	FSubpageHead *subp_head = (FSubpageHead *)&page[spstart];
 	
@@ -375,7 +375,7 @@ void idx_small_free(FSingSet *index,element_type data_idx,unsigned size)
 			}
 		FORMATTED_LOG_MEMORY("subpage for sizes %u deallocated at at %u\n",size,sp_idx);
 		
-		if (page_head->use_mask == 0xFFFFFFFFFFFFFFFFLL)
+		if (page_head->use_mask == 0xFFFFFFFFFFFFFFFFULL)
 			{
 			FORMATTED_LOG_MEMORY("special page %u has free subpages\n",pnum);
 			if (head->first_pf_spec_page != NO_PAGE)
@@ -387,7 +387,7 @@ void idx_small_free(FSingSet *index,element_type data_idx,unsigned size)
 			page_head->next_pf_spec_page = head->first_pf_spec_page;
 			head->first_pf_spec_page = pnum;
 			}
-		page_head->use_mask &= ~(1LL << spnum);
+		page_head->use_mask &= ~(1ULL << spnum);
 		if (!page_head->use_mask)
 			{
 			FSpecPageHead *w_page_head;
@@ -453,8 +453,8 @@ void idx_small_free(FSingSet *index,element_type data_idx,unsigned size)
 // Добавляет к busy_size размер заголовков страницы и подстраниц, а к *free_size размер свободных подстраниц и невыделенное место на занятых
 void spec_page_support_count(FSingSet *index,unsigned pnum,FCheckData *check_data)
 	{
-	if (check_data->checked_subpages[pnum / 64] & (1LL << pnum % 64)) return;
-	check_data->checked_subpages[pnum / 64] |= 1LL << pnum % 64;
+	if (check_data->checked_subpages[pnum / 64] & (1ULL << pnum % 64)) return;
+	check_data->checked_subpages[pnum / 64] |= 1ULL << pnum % 64;
 	check_data->busy_small += SPEC_PAGE_HEAD_SIZE + SUB_PAGE_HEAD_SIZE * 64;
 	FSubpageHead *subp_head;
 	FSpecPageHead *page_head = (FSpecPageHead *)pagePointer(index,pnum);
@@ -469,7 +469,7 @@ void spec_page_support_count(FSingSet *index,unsigned pnum,FCheckData *check_dat
 	unsigned i;
 	total_cap = DISK_PAGE_SIZE - SUB_PAGE_HEAD_SIZE;
 	for (i = 1 ;i < 64; i++)
-		if (!(page_head->use_mask & (1LL << i)))
+		if (!(page_head->use_mask & (1ULL << i)))
 			check_data->free_small += total_cap;
 		else
 			{
@@ -495,7 +495,7 @@ int check_small_holes_chains(FSingSet *index,FCheckData *check_data)
 			return idx_set_formatted_error(index,"Partially free page chain corrupted at page %u",pf_spec_page),1;
 		if (!page_head->use_mask)
 			return idx_set_formatted_error(index,"Empty page %u in partially free page chain",pf_spec_page),1;
-		if (page_head->use_mask == 0xFFFFFFFFFFFFFFFFLL)
+		if (page_head->use_mask == 0xFFFFFFFFFFFFFFFFULL)
 			return idx_set_formatted_error(index,"Full page %u in partially free page chain",pf_spec_page),1;
 		if (++pcnt > index->head->pcnt)
 			return idx_set_formatted_error(index,"Infinite loop in partyally free page chain"),1;
@@ -570,9 +570,9 @@ void _deindex_hole_first(FSingSet *index,element_type hole_idx,unsigned hs_idx,F
 	if ((index->head->holes[hs_idx] = hole->next) == ZERO_REF)
 		{
 		if (hs_idx >= 64)
-			index->head->holemask_high &= ~(1LL << (hs_idx - 64));
+			index->head->holemask_high &= ~(1ULL << (hs_idx - 64));
 		else
-			index->head->holemask_low &= ~(1LL << hs_idx);
+			index->head->holemask_low &= ~(1ULL << hs_idx);
 		}
 	}
 
@@ -614,9 +614,9 @@ void _index_hole(FSingSet *index,element_type data_idx,unsigned size)
 		cp_mark_page_dirty(index->used_cpages,head->holes[hs_idx],HOLE_HEADER_SIZE); 
 		}
 	else if (hs_idx >= 64)
-		head->holemask_high |= 1LL << (hs_idx - 64);
+		head->holemask_high |= 1ULL << (hs_idx - 64);
 	else
-		head->holemask_low |= 1LL << hs_idx;
+		head->holemask_low |= 1ULL << hs_idx;
 	hole->nonempty_signature = 0;	
 	hole->next = head->holes[hs_idx];
 	hole->size = hole_footer->size = size;
@@ -780,19 +780,19 @@ int check_general_holes_chains(FSingSet *index,FCheckData *check_data)
 			{
 			if (hs_idx < 64)
 				{
-				if (index->head->holemask_low & (1LL << hs_idx))
+				if (index->head->holemask_low & (1ULL << hs_idx))
 					return idx_set_formatted_error(index,"Hole chain size %u is empty but masked",i),1;
 				}
-			else if (index->head->holemask_high & (1LL << (hs_idx - 64)))
+			else if (index->head->holemask_high & (1ULL << (hs_idx - 64)))
 				return idx_set_formatted_error(index,"Hole chain size %u is empty but masked",i),1;
 			continue;
 			}
 		if (hs_idx < 64)
 			{
-			if (!(index->head->holemask_low & (1LL << hs_idx)))
+			if (!(index->head->holemask_low & (1ULL << hs_idx)))
 				return idx_set_formatted_error(index,"Hole chain size %u is not empty but not masked",i),1;
 			}
-		else if (!(index->head->holemask_high & (1LL << (hs_idx - 64))))
+		else if (!(index->head->holemask_high & (1ULL << (hs_idx - 64))))
 			return idx_set_formatted_error(index,"Hole chain size %u is not empty but not masked",i),1;
 		do
 			{

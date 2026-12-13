@@ -96,7 +96,7 @@ int unlock_revert_test_success(FSingSet *index,int *res_mem,element_type prep_da
 	int rv = sing_lock_W(index);
 	if (rv)
 		return rv;
-	int set_res = sing_set_key(index,single_key,"newval",9);
+	int set_res = sing_set_key(index,single_key,"newval",7);
 	if ((rv = sing_unlock_revert(index)))
 		return rv;
 	if (set_res) 
@@ -178,7 +178,7 @@ int sing_revert_test_1(FSingSet *index,int *res_mem,element_type prep_data)
 	int rv;
 	char vbuf[10];
 	unsigned vsize = 10;
-	int set_res = sing_set_key(index,single_key,"newval",9);
+	int set_res = sing_set_key(index,single_key,"newval",7);
 	if ((rv = sing_revert(index)))
 		return rv;
 	if (set_res) 
@@ -196,7 +196,7 @@ int sing_revert_test_2(FSingSet *index,int *res_mem,element_type prep_data)
 	int rv;
 	char vbuf[10];
 	unsigned vsize = 10;
-	int set_res = sing_set_key(index,single_key,"newval",9);
+	int set_res = sing_set_key(index,single_key,"newval",7);
 	if ((rv = sing_revert(index)))
 		return rv;
 	if (set_res) 

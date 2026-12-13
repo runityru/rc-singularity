@@ -51,7 +51,7 @@ void lck_deinit_locks(FSingSet *kvset)
 		case LM_PROTECTED:
 			lck_protectWait(kvset);
 		case LM_SIMPLE: // Destroying mutex
-			while(nanosleep(req,rem) == EINTR) // 11мс wait. Processes waiting for mutex, should get timeout and discover deleted state
+			while(clock_nanosleep(CLOCK_REALTIME, 0, req, rem) == EINTR) // 11мс wait. Processes waiting for mutex, should get timeout and discover deleted state
 				swp = req, req = rem, rem = swp;
 			pthread_mutex_unlock(&kvset->lock_set->process_lock);
 			while (pthread_mutex_destroy(&kvset->lock_set->process_lock) == EBUSY); // It looks like EBUSY will not work for robust mutex
@@ -177,7 +177,6 @@ lck_processLock_retry:
 static inline int _mutexTry(FSingSet *kvset)
 	{
 	int res;
-
 _mutexTry_retry:
 	BAD_STATES_CHECK(kvset);
 	int err = pthread_mutex_trylock(&kvset->lock_set->process_lock);
@@ -347,7 +346,7 @@ int lck_manualTry(FSingSet *kvset)
 void lck_protectWait(FSingSet *kvset)
 	{
 	FProtectLock protect_lock;
-	protect_lock.whole = __atomic_and_fetch(&kvset->protect_lock.whole,0xFFFFFFFFLL,__ATOMIC_SEQ_CST); 
+	protect_lock.whole = __atomic_and_fetch(&kvset->protect_lock.whole,0xFFFFFFFFULL,__ATOMIC_SEQ_CST); 
 	if (protect_lock.locks_count)
 		{
 		_mm_pause();
@@ -405,7 +404,8 @@ int lck_manualUnlock(FSingSet *kvset,int commit,uint32_t *saved)
 void _lck_chainLock(FSingSet *index,unsigned hash)
 	{
 	hash >>= 1;
-	unsigned num = hash / 64, bitmask = 1LL << (hash % 64);
+	unsigned num = hash / 64;
+	uint64_t bitmask = 1ULL << (hash % 64);
 	while(__atomic_fetch_or(&index->lock_set->hash_locks[num],bitmask,__ATOMIC_ACQUIRE) & bitmask)
 		_mm_pause();
 	FORMATTED_LOG_LOCKS("Chain spinlock %d setted\n",hash << 1);
@@ -415,7 +415,8 @@ void _lck_chainLock(FSingSet *index,unsigned hash)
 int _lck_tryChainLock(FSingSet *index,unsigned hash)
 	{
 	hash >>= 1;
-	unsigned num = hash / 64, bitmask = 1LL << (hash % 64);
+	unsigned num = hash / 64;
+	uint64_t bitmask = 1ULL << (hash % 64);
 	int res = (__atomic_fetch_or(&index->lock_set->hash_locks[num],bitmask,__ATOMIC_ACQUIRE) & bitmask) ? 0 : 1;
 	FORMATTED_LOG_LOCKS("Chain spinlock %d try lock, result %d\n",hash << 1,res);
 	return res;
@@ -425,7 +426,8 @@ int _lck_tryChainLock(FSingSet *index,unsigned hash)
 void _lck_chainUnlock(FSingSet *index,unsigned hash)
 	{
 	hash >>= 1;
-	unsigned num = hash / 64, bitmask = ~(1LL << (hash % 64));
+	unsigned num = hash / 64;
+	uint64_t bitmask = ~(1ULL << (hash % 64));
 	__atomic_and_fetch(&index->lock_set->hash_locks[num],bitmask,__ATOMIC_RELEASE);
 	FORMATTED_LOG_LOCKS("Chain spinlock %d removed\n",hash << 1);
 	}
@@ -435,11 +437,11 @@ void lck_waitForReaders(FLockSet *locks,unsigned del_in_chain)
 	{
 	FRWLock lock;
 	locks->del_in_chain = del_in_chain;
-	lock.fullValue = __atomic_add_fetch(&locks->rw_lock.fullValue,0x100000000LL,__ATOMIC_SEQ_CST);
+	lock.fullValue = __atomic_add_fetch(&locks->rw_lock.fullValue,0x100000000ULL,__ATOMIC_SEQ_CST);
 	unsigned cnum = 1 - (lock.parts.sequence & 1);
 	unsigned short rcnt = lock.parts.counters.counter[cnum];
-	if (!rcnt || rcnt == 0xFFFF) return;
-	unsigned rmask = 0xFFFF << (16 * cnum);
+	if (!rcnt || rcnt == 0xFFFFU) return;
+	unsigned rmask = 0xFFFFU << (16 * cnum);
 	unsigned result,tryCnt = 0;
 	while ((result = __atomic_load_n(&locks->rw_lock.parts.counters.both,__ATOMIC_SEQ_CST) & rmask) && tryCnt < RW_TIMEOUT * 1000)
 		{ // м.б. RELAXED? Компилятор не использует lock здесь
@@ -460,12 +462,12 @@ lck_fullReadersLock_retry:
 	newstate = lock;
 	newstate.parts.sequence++;
 	unsigned cnum = newstate.parts.sequence & 1;
-	newstate.parts.counters.counter[cnum] = 0xFFFF;
+	newstate.parts.counters.counter[cnum] = 0xFFFFU;
 	if (!__atomic_compare_exchange_n(&locks->rw_lock.fullValue, &lock.fullValue, newstate.fullValue, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
 		goto lck_fullReadersLock_retry;
 
 	cnum = 1 - cnum;
-	unsigned rmask = 0xFFFF << (16 * cnum);
+	unsigned rmask = 0xFFFFU << (16 * cnum);
 	unsigned result,tryCnt = 0;
 	while ((result = __atomic_load_n(&locks->rw_lock.parts.counters.both,__ATOMIC_SEQ_CST) & rmask) && tryCnt < RW_TIMEOUT * 1000)
 		{ 
@@ -475,7 +477,7 @@ lck_fullReadersLock_retry:
 	if (result)
 		{ // Here we should increase sequence second time, for timeouted readers can restore
 		newstate.parts.sequence++;
-		newstate.parts.counters.counter[cnum] = 0xFFFF;
+		newstate.parts.counters.counter[cnum] = 0xFFFFU;
 		__atomic_store_n(&locks->rw_lock.fullValue,newstate.fullValue,__ATOMIC_SEQ_CST);
 		return;
 		}

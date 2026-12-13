@@ -156,7 +156,7 @@ int cp_flush(FSingSet *index)
 	lseek(index->disk_index_fd, 0 , SEEK_SET);
 	if (file_write(index->disk_index_fd,(char *)index->head, DISK_PAGE_BYTES) != DISK_PAGE_BYTES)
 		{
-		_mark_index_dirty(cpages,0,1LL);
+		_mark_index_dirty(cpages,0,1ULL);
 		return ERROR_SYNC_FAILED;
 		}
 	return rv * (unsigned)DISK_PAGE_BYTES /1024;
@@ -296,10 +296,10 @@ unsigned cp_dirty_mask_check(FSingSet *index)
 			head_dirty = 0;
 		if (!(diff_byte = buffer_comparison(check_space,check_buffer,DISK_PAGE_BYTES)))
 			{
-			if (cpages->dirty_masks[INDEX_CHAIN][pnum] & (1LL << bitnum))
+			if (cpages->dirty_masks[INDEX_CHAIN][pnum] & (1ULL << bitnum))
 				return idx_set_formatted_error(index,"index disk page at %lu marked as changed, but not changed",i * DISK_PAGE_BYTES),1;
 			}
-		else if (!(cpages->dirty_masks[INDEX_CHAIN][pnum] & (1LL << bitnum)))
+		else if (!(cpages->dirty_masks[INDEX_CHAIN][pnum] & (1ULL << bitnum)))
 			return idx_set_formatted_error(index,"index at position %lu changed, but not marked as changed",i * DISK_PAGE_BYTES + diff_byte - 1),1;
 		check_space += DISK_PAGE_BYTES;
 		}
@@ -314,10 +314,10 @@ unsigned cp_dirty_mask_check(FSingSet *index)
 			file_read(index->disk_pages_fd,load_space,DISK_PAGE_BYTES);
 			if (!(diff_byte = buffer_comparison((unsigned char *)&index->pages[pnum][i * DISK_PAGE_SIZE],check_buffer,DISK_PAGE_BYTES)))
 				{
-				if (cpages->dirty_masks[PAGES_CHAIN][pnum] & (1LL << i))
+				if (cpages->dirty_masks[PAGES_CHAIN][pnum] & (1ULL << i))
 					return idx_set_formatted_error(index,"page %u at %lu marked as changed, but not changed",pnum,i * DISK_PAGE_BYTES),1;
 				}
-			else if (!(cpages->dirty_masks[PAGES_CHAIN][pnum] & (1LL << i)))
+			else if (!(cpages->dirty_masks[PAGES_CHAIN][pnum] & (1ULL << i)))
 				return idx_set_formatted_error(index,"page %u at position %lu changed, but not marked as changed",pnum, i * DISK_PAGE_BYTES + diff_byte - 1),1;
 			}
 		}
@@ -329,10 +329,10 @@ unsigned cp_dirty_mask_check(FSingSet *index)
 			{
 			if (!(diff_byte = is_buffer_zerofilled((unsigned char *)&index->pages[pnum][i * DISK_PAGE_SIZE],DISK_PAGE_BYTES)))
 				{
-				if (cpages->dirty_masks[PAGES_CHAIN][pnum] & (1LL << i))
+				if (cpages->dirty_masks[PAGES_CHAIN][pnum] & (1ULL << i))
 					return idx_set_formatted_error(index,"added page %u at %lu marked as changed, but not changed",pnum,i * DISK_PAGE_BYTES),1;
 				}
-			else if (!(cpages->dirty_masks[PAGES_CHAIN][pnum] & (1LL << i)))
+			else if (!(cpages->dirty_masks[PAGES_CHAIN][pnum] & (1ULL << i)))
 				return idx_set_formatted_error(index,"added page %u at position %lu changed, but not marked as changed",pnum, i * DISK_PAGE_BYTES + diff_byte - 1),1;
 			}
 		}

@@ -268,7 +268,8 @@ FSingSet *sing_link_set(const char *setname,unsigned flags,FSingConfig *config)
 	FSingConfig *used_config = config;
 	if (!used_config && !(used_config = sing_config_get_default()))
 		return NULL;
-	if (!(index = idx_link_set(setname,flags,used_config)) && !config)
+	index = idx_link_set(setname,flags,used_config);
+	if (!config)
 		sing_delete_config(used_config);
 	return index;
 	}

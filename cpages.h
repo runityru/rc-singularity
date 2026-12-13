@@ -36,13 +36,13 @@ typedef struct FSingSetTg FSingSet;
 void cp_init(FChangedPages *cpages,unsigned pt_size,unsigned counters_size);
 void cp_reset(FChangedPages *cpages);
 
-#define INDEX_HEAD_MASK ((1LL << INDEX_HEAD_DISK_PAGES) - 1LL)
+#define INDEX_HEAD_MASK ((1ULL << INDEX_HEAD_DISK_PAGES) - 1ULL)
 
 static inline int cp_is_hash_entry_loaded(FChangedPages *cpages,unsigned hash)
 	{ 
 	if (!cpages) return 1;
 	unsigned num = cpages->hashtable_offset + hash * KH_BLOCK_SIZE / 2;
-	return (cpages->head_loaded[num / PAGE_SIZE] & (1LL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE))) ? 1 : 0;
+	return (cpages->head_loaded[num / PAGE_SIZE] & (1ULL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE))) ? 1 : 0;
 	}
 
 static inline void cp_mark_hash_entry_loaded(FChangedPages *cpages,unsigned hash)
@@ -54,13 +54,13 @@ static inline void cp_mark_hash_entry_loaded(FChangedPages *cpages,unsigned hash
 
 static inline int cp_is_page_loaded(FChangedPages *cpages,unsigned pnum)
 	{
-	return (cpages->page_loaded[pnum / 64] & (1LL << pnum % 64)) ? 1 : 0;
+	return (cpages->page_loaded[pnum / 64] & (1ULL << pnum % 64)) ? 1 : 0;
 	}
 
 static inline void cp_mark_page_loaded(FChangedPages *cpages,unsigned pnum)
 	{
 	FAILURE_CHECK(pnum >= MAX_PAGES,"page number is too big");
-	cpages->page_loaded[pnum / 64] |= (1LL << pnum % 64);
+	cpages->page_loaded[pnum / 64] |= (1ULL << pnum % 64);
 	}
 
 static inline void cp_mark_dirty(FChangedPages *cpages,unsigned num)
@@ -71,7 +71,7 @@ static inline void cp_mark_dirty(FChangedPages *cpages,unsigned num)
 	pnum %= MAX_PAGES;
 	if (!cpages->dirty_masks[cnum][pnum])
 		cpages->dirty_chain[cnum][pnum] = cpages->dirty_first[cnum], cpages->dirty_first[cnum] = pnum;
-	cpages->dirty_masks[cnum][pnum] |= 1LL << bitnum;
+	cpages->dirty_masks[cnum][pnum] |= 1ULL << bitnum;
 	}
 
 static inline void _mark_pages_dirty(FChangedPages *cpages,unsigned pnum,uint64_t mask)
@@ -89,19 +89,19 @@ static inline void cp_mark_page_dirty(FChangedPages *cpages,element_type num,uns
 	unsigned rest2 = (num + size - 1) % PAGE_SIZE;
 	FAILURE_CHECK(rest2 < rest,"crosspage operation");
 	rest /= DISK_PAGE_SIZE, rest2 /= DISK_PAGE_SIZE;
-	_mark_pages_dirty(cpages,num / PAGE_SIZE,(1LL << rest2) + ((1LL << rest2) - 1) - ((1LL << rest) - 1));
+	_mark_pages_dirty(cpages,num / PAGE_SIZE,(1ULL << rest2) + ((1ULL << rest2) - 1) - ((1ULL << rest) - 1));
 	}
 	
 static inline void cp_mark_page_element_dirty(FChangedPages *cpages,element_type num)
 	{ 
 	if (!cpages) return;
-	_mark_pages_dirty(cpages,num / PAGE_SIZE,1LL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
+	_mark_pages_dirty(cpages,num / PAGE_SIZE,1ULL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
 	}
 
 static inline void cp_mark_hblock_dirty(FChangedPages *cpages,element_type num)
 	{ // Блок заголовков всегда попадает в одну страницу
 	if (!cpages) return;
-	_mark_pages_dirty(cpages,num / PAGE_SIZE,1LL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
+	_mark_pages_dirty(cpages,num / PAGE_SIZE,1ULL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
 	}
 
 static inline unsigned cp_get_hblock_num(FChangedPages *cpages,element_type num)
@@ -118,14 +118,14 @@ static inline void _mark_index_dirty(FChangedPages *cpages,unsigned pnum,uint64_
 static inline void cp_mark_head_dirty(FChangedPages *cpages)
 	{ 
 	if (!cpages) return;
-	_mark_index_dirty(cpages,0,1LL);
+	_mark_index_dirty(cpages,0,1ULL);
 	}
 
 static inline void cp_mark_hash_entry_dirty(FChangedPages *cpages,unsigned hash)
 	{ 
 	if (!cpages) return;
 	unsigned num = cpages->hashtable_offset + hash * KH_BLOCK_SIZE / 2;
-	_mark_index_dirty(cpages,num / PAGE_SIZE,1LL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
+	_mark_index_dirty(cpages,num / PAGE_SIZE,1ULL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
 	}
 
 static inline unsigned cp_get_hash_entry_num(FChangedPages *cpages,unsigned hash)
@@ -138,14 +138,14 @@ static inline void cp_mark_counter_dirty(FChangedPages *cpages,unsigned num)
 	{
 	if (!cpages) return;
 	num += cpages->counters_offset;
-	_mark_index_dirty(cpages,num / PAGE_SIZE,1LL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
+	_mark_index_dirty(cpages,num / PAGE_SIZE,1ULL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
 	}
 
 static inline void cp_mark_pagetype_dirty(FChangedPages *cpages,unsigned num)
 	{
 	if (!cpages) return;
 	num = cpages->pt_offset + num / ELEMENT_SIZE; // Page type has 1 byte size
-	_mark_index_dirty(cpages,num / PAGE_SIZE,1LL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
+	_mark_index_dirty(cpages,num / PAGE_SIZE,1ULL << ((num % PAGE_SIZE) / DISK_PAGE_SIZE));
 	}
 	
 void cp_mark_hashtable_loaded(FSingSet *index);

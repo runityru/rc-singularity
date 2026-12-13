@@ -6,6 +6,7 @@ HANDLER_SET = handler_config.o sing_handler.o
 
 LOGFILE = -DFILE_LOG="debug.log"
 DCFLAGS = -g -DMEMORY_CHECK -DLOG_OPERATION -DLOG_MEMORY -DLOG_LOCKS -DDEBUG_CODECS
+DLFLAGS = 
 DOBJDIR = obj/debug
 DOBJLIBDIR = obj/debug_lib
 DLIBOBJS := $(addprefix $(DOBJLIBDIR)/,$(BASE_SET))
@@ -35,16 +36,16 @@ all: debug release autotests
 debug: debug/sing_handler lib/libdrus.so lib/libdc64.so
 
 debug/sing_handler: lib/librc_singularity_deb.so $(DHNDLOBJS)
-	gcc $(DHNDLOBJS) -o $@ -Llib $(LIBS) -lrc_singularity_deb -Wl,-rpath='/usr/local/nic/rc-singularity/lib/'
+	gcc $(DLFLAGS) $(DHNDLOBJS) -o $@ -Llib $(LIBS) -lrc_singularity_deb -Wl,-rpath='lib/'
 
 lib/librc_singularity_deb.so: $(DLIBOBJS)
-	gcc $(DLIBOBJS) -shared -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(DLIBOBJS) -shared -o $@ $(LIBS)
 
 lib/libdrus.so: $(addprefix $(DOBJLIBDIR)/,codec_rus.o)
-	gcc $(addprefix $(DOBJLIBDIR)/,codec_rus.o) -shared -o $@
+	gcc $(DLFLAGS) $(addprefix $(DOBJLIBDIR)/,codec_rus.o) -shared -o $@
 
 lib/libdc64.so: $(addprefix $(DOBJLIBDIR)/,codec64.o)
-	gcc $(addprefix $(DOBJLIBDIR)/,codec64.o) -shared -o $@
+	gcc $(DLFLAGS) $(addprefix $(DOBJLIBDIR)/,codec64.o) -shared -o $@
 
 $(DOBJDIR)/%.o : %.c | $(DOBJDIR)
 	gcc -c $(DCFLAGS) $(COMMON_OPTIONS) -MMD -MP $< -o $@
@@ -81,40 +82,40 @@ $(ROBJLIBDIR)/%.o : %.c | $(ROBJLIBDIR)
 autotests: $(TESTS_LIST)
 
 tests/memory: $(TOBJDIR)/common.o $(TOBJDIR)/memory.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/memory.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/memory.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/keyheads: $(TOBJDIR)/common.o  $(TOBJDIR)/keyheads.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/keyheads.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/keyheads.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/index_ops: $(TOBJDIR)/common.o  $(TOBJDIR)/index_ops.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/index_ops.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/index_ops.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/codec_ops:  $(TOBJDIR)/codec_ops.o $(TCOBJDIR)/codec.o 
-	gcc $(TOBJDIR)/codec_ops.o $(TCOBJDIR)/codec.o -o $@
+	gcc $(DLFLAGS) $(TOBJDIR)/codec_ops.o $(TCOBJDIR)/codec.o -o $@
 
 tests/codec_rus_ops:  $(TOBJDIR)/codec_rus_ops.o $(TCOBJDIR)/codec_rus.o 
-	gcc $(TOBJDIR)/codec_rus_ops.o $(TCOBJDIR)/codec_rus.o -o $@
+	gcc $(DLFLAGS) $(TOBJDIR)/codec_rus_ops.o $(TCOBJDIR)/codec_rus.o -o $@
 	
 tests/locks:  $(TOBJDIR)/locks.o $(TCOBJS) 
-	gcc $(TOBJDIR)/locks.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/locks.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/filebuffers: $(TOBJDIR)/filebuffers.o $(TCOBJS) 
-	gcc $(TOBJDIR)/filebuffers.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/filebuffers.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/fileparse: $(TOBJDIR)/fileparse.o $(TCOBJS) 
-	gcc $(TOBJDIR)/fileparse.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/fileparse.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/api_read_calls: $(TOBJDIR)/common.o $(TOBJDIR)/api_read_calls.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/api_read_calls.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/api_read_calls.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/api_write_calls: $(TOBJDIR)/common.o $(TOBJDIR)/api_write_calls.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/api_write_calls.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/api_write_calls.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/api_file_calls: $(TOBJDIR)/common.o $(TOBJDIR)/api_file_calls.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/api_file_calls.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/api_file_calls.o $(TCOBJS) -o $@ $(LIBS)
 	
 tests/api_other_calls: $(TOBJDIR)/common.o $(TOBJDIR)/api_other_calls.o $(TCOBJS) 
-	gcc $(TOBJDIR)/common.o $(TOBJDIR)/api_other_calls.o $(TCOBJS) -o $@ $(LIBS)
+	gcc $(DLFLAGS) $(TOBJDIR)/common.o $(TOBJDIR)/api_other_calls.o $(TCOBJS) -o $@ $(LIBS)
 	
 $(TCOBJDIR)/%.o : %.c | $(TCOBJDIR)
 	gcc -c $(DCFLAGS) $(COMMON_OPTIONS) -MMD -MP $< -o $@

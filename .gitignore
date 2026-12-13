@@ -11,4 +11,5 @@ tests/api_set_calls
 tests/api_file_calls
 tests/api_other_calls
 *.csv
+*.pl
 .vs

@@ -22,7 +22,8 @@ int collision_search(unsigned hashtable_size,unsigned needed_hash,unsigned neede
 	int cnt = 0,num = 0;
 	FTransformData tdata;
 
-	tdata.value_source = NULL;
+	unsigned char dummy_vs[16] = {0};
+	tdata.value_source = dummy_vs;
 	tdata.use_phantom = 0;
 	tdata.head.fields.chain_stop = 1;
 	tdata.head.fields.diff_or_phantom_mark = 0;
@@ -143,8 +144,6 @@ int run_test(FTestData *test_data)
 		if (idx_check_all(index,reserved))
 			goto test_error;
 		}
-	else 
-		index = NULL;
 	rv = 0;
 test_error:
 	if (rv)

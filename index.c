@@ -32,7 +32,7 @@
 
 #define O_NEWFILE (O_RDWR | O_TRUNC | O_CREAT)
 
-const char *FILE_SIGNATURE __attribute__ ((aligned (4))) = "TC02"; // format version
+const char FILE_SIGNATURE[] __attribute__ ((aligned (4))) = "TC02"; // format version
 
 // Выделяет и инициализирует структуру
 
@@ -501,6 +501,7 @@ static int _link_set(FSingSet *rv,FSingConfig *config)
 	
 	if (file_read(ifd,&head_sizes,sizeof(FHeadSizes)) != sizeof(FHeadSizes))
 		{ // Шары не было, пересоздадим из дисковой версии, если такая есть
+		file_locked = 1;
 		if ((rv->disk_index_fd = open(rv->filenames.index_file,O_RDWR)) == -1)
 			{ cnf_set_formatted_error(config,"persistent index file %s not found",rv->filenames.index_file); goto _link_set_fail; }
 
@@ -514,7 +515,7 @@ static int _link_set(FSingSet *rv,FSingConfig *config)
 			{ cnf_set_error(config,"can not map hash table"); goto _link_set_fail; }
 
 		share_mode = O_NEWFILE;
-		file_locked = 1;
+
 		
 		rv->head = head = (FSetHead *)index_share;
 		head->sizes = head_sizes;
@@ -759,7 +760,14 @@ int idx_unload_set(FSingSet *kvset,int del_from_disk)
 		res = lck_manualLock(kvset); // Otherwise set manual lock
 
 	if (res)
+		{
+		if (res == ERROR_CONNECTION_LOST)
+			{ // Already deleted everywhere
+			idx_unlink_set(kvset);
+			free(kvset);
+			}
 		return res;
+		}
 
 	if (del_from_disk)
 		{

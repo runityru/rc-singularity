@@ -437,6 +437,7 @@ int locks_test_lm_simple_relink(void)
 	res = sing_delete_set(index);
 	if (res) 
 		printf ("Test %s step 2 failed: %d\n","locks_test_lm_simple_relink",res);
+
 	return res;
 	}
 

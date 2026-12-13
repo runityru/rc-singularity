@@ -68,6 +68,8 @@ FSingConfig *sing_config_get_default(void)
 		if (!strcmp(k,"db_dir"))
 			{
 			int sl = strlen(v);
+			if (config->base_location)
+				free(config->base_location);
 			config->base_location = (char *)malloc(sl + 2);
 			strcpy(config->base_location,v);
 			if (config->base_location[sl - 1] != '/')
@@ -85,6 +87,8 @@ FSingConfig *sing_config_get_default(void)
 		if (!strcmp(k,"codec_dir"))
 			{
 			int sl = strlen(v);
+			if (config->codec_location)
+				free(config->codec_location);
 			config->codec_location = (char *)malloc(sl + 2);
 			strcpy(config->codec_location,v);
 			if (config->codec_location[sl - 1] != '/')
@@ -131,6 +135,7 @@ const char *sing_config_get_error(FSingConfig *config)
 void sing_delete_config(FSingConfig *config)
 	{
 	if (config->base_location) free(config->base_location);
+	if (config->codec_location) free(config->codec_location);
 
 	free(config);
 	}

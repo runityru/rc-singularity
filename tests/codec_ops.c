@@ -38,10 +38,11 @@ int main(void)
 		"VFHHGYYHJJBGF.realty"
 		};
 
+	unsigned char dummy_vs[16]={0};
 	char outbuf[MAX_KEY_SOURCE + 2];
 	char upper[MAX_KEY_SOURCE + 2];
 	FTransformData tdata;
-	tdata.value_source = NULL;
+	tdata.value_source = dummy_vs;
 	tdata.value_size = 0;
 	tdata.use_phantom = 0;
 
